@@ -35,4 +35,4 @@ Run down this list on your own site before anything else.
 3. Fix how your site defines you (5, 8).
 4. Write buyer-question pages for the emptiest questions (1, 4, 7). See [buyer-question-answer-pages.md](buyer-question-answer-pages.md).
 5. Start third-party placement (6, 12). See [third-party-lists-and-listicles.md](third-party-lists-and-listicles.md).
-6. Rebuild your own comparison pages with facts for everyone (11). See [comparison-and-alternatives-pages.md](comparison-and-alternatives-pages.md).
+6. Rebuild your own comparison pages with facts for everyone (11).

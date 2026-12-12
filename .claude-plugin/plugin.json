@@ -1,11 +1,8 @@
 {
-  "name": "openaeo",
-  "version": "1.2.1",
-  "description": "OpenAEO: a free AI search (AEO) audit for your product. Finds the questions buyers ask AI, who gets recommended instead of you, what AI gets wrong, and what to fix.",
-  "author": {
-    "name": "Jam",
-    "url": "https://www.spreadjam.com"
-  },
-  "homepage": "https://github.com/wespreadjam/openaeo",
+  "name": "hotel-aeo",
+  "version": "0.1.0",
+  "description": "Hotel AEO: an AI discoverability and bookability audit for independent and boutique hotels. Finds the questions travellers ask AI, which hotels get recommended instead, whether AI links direct or to OTAs, what AI gets wrong, whether an AI agent can book, and what to fix.",
+  "author": { "name": "Noah McGill", "url": "https://github.com/noahmcgill" },
+  "homepage": "https://github.com/noahmcgill/hotel-aeo",
   "license": "MIT"
 }

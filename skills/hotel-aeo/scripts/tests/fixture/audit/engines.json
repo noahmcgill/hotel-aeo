@@ -1,0 +1,5 @@
+{"engines": {
+  "chatgpt-api": {"enabled": true, "provider": "openai", "model": "test-model", "key_env": "HOTEL_AEO_TEST_NO_SUCH_KEY", "locations": true},
+  "gemini-api": {"enabled": true, "provider": "gemini", "model": "test-gemini", "key_env": "HOTEL_AEO_TEST_NO_SUCH_KEY", "locations": false},
+  "off-api": {"enabled": false, "provider": "openai", "model": "x", "key_env": "X"}
+ }, "app_engines": ["chatgpt-app"]}

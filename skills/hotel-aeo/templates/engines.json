@@ -1,0 +1,15 @@
+{
+  "comment": "Model names change often. Check each against the provider's docs before a run, and keep them fixed across reruns. Set enabled to false to skip an engine. Each key_env names the environment variable that holds the key; keys never go in this file.",
+  "engines": {
+    "claude-api":     {"enabled": true, "provider": "anthropic",  "model": "claude-opus-5-5",   "key_env": "ANTHROPIC_API_KEY", "locations": true},
+    "chatgpt-api":    {"enabled": true, "provider": "openai",     "model": "gpt-6.3-astra",     "key_env": "OPENAI_API_KEY",    "locations": true},
+    "perplexity-api": {"enabled": true, "provider": "perplexity", "model": "perplexity/sonar",  "key_env": "PERPLEXITY_API_KEY", "locations": true},
+    "gemini-api":     {"enabled": true, "provider": "gemini",     "model": "gemini-4-hydrogen", "key_env": "GEMINI_API_KEY",    "locations": false, "api_revision": "2026-05-20"},
+    "google-aimode":  {"enabled": true, "provider": "serpapi",    "engine": "google_ai_mode",   "key_env": "SERPAPI_API_KEY",   "locations": true},
+    "google-aioverview": {"enabled": true, "provider": "serpapi", "engine": "google",           "key_env": "SERPAPI_API_KEY",   "locations": true}
+  },
+  "app_engines": ["chatgpt-app", "claude-app", "gemini-app", "perplexity-app", "google-aimode-app", "copilot-app"],
+  "system_prompt": "",
+  "max_tokens": 16000,
+  "concurrency": 4
+}

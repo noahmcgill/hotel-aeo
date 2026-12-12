@@ -33,7 +33,7 @@ These companies did not need to be "discovered". They needed to know where they 
 4. Pages for the weak lines, written as the buyer's question (employer benchmarking, offer letters, static sites, background jobs).
 5. For the voice agent API: reframe key pages around the current product, and win the buyer's problem where the category leaders are absent.
 6. State big announcements (partnerships, launches) on your own site in plain words, with a date.
-7. For the communications company: stop publishing first-party listicles and get onto third-party ones (see [self-ranked-listicles-stopped-working.md](self-ranked-listicles-stopped-working.md)).
+7. For the communications company: stop publishing first-party listicles and get onto third-party ones.
 
 ## What shipped and what moved
 

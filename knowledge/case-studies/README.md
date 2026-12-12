@@ -1,5 +1,7 @@
 # Case studies
 
+> Inherited from OpenAEO (Jam's audits of software and consumer brands). None are hotels. They're kept as evidence for the method (prompt cohorts, scoring traps, wrong facts, reruns); the hotel-specific guidance is in the skill's `references/` and in [../playbooks/hotel-checklist.md](../playbooks/hotel-checklist.md).
+
 What we found when we audited how AI engines (ChatGPT, Claude, Gemini, Perplexity, Google AI Mode, Copilot) answer buyers' questions about real companies, what we recommended, and, where we measured it, what moved.
 
 Four cases are named because they are already public: Pikkit, Faithful Kids, VoiceOS and Home Game. Everything else is anonymised and grouped by pattern. Numbers are rounded. Each audit is one snapshot per engine per question, so read single numbers as signals, not trends.
@@ -16,11 +18,9 @@ Four cases are named because they are already public: Pikkit, Faithful Kids, Voi
 
 | File                                                                                     | Who it covers                                                           |
 | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [devtool-known-for-one-thing.md](devtool-known-for-one-thing.md)                         | Developer tools famous for their first product, invisible for the rest. |
 | [new-entrant-invisible-in-best-x-answers.md](new-entrant-invisible-in-best-x-answers.md) | Young companies at close to zero, including our own product.            |
 | [category-leaders-with-weak-lines.md](category-leaders-with-weak-lines.md)               | Leaders that are first overall and losing on specific lines.            |
 | [name-collisions.md](name-collisions.md)                                                 | When AI answers about someone else with your name.                      |
-| [self-ranked-listicles-stopped-working.md](self-ranked-listicles-stopped-working.md)     | "Best X" lists that rank yourself first, and what replaced them.        |
 | [regulated-health-and-finance.md](regulated-health-and-finance.md)                       | Compliance and regulatory facts engines get wrong.                      |
 | [multilingual-market.md](multilingual-market.md)                                         | Buyers asking in languages the site does not speak.                     |
 | [agency-services-firm.md](agency-services-firm.md)                                       | A design studio: lists, directories and proof pages.                    |

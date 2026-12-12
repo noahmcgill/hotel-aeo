@@ -1,14 +1,14 @@
 {
-  "name": "jam",
-  "description": "Free AEO skills from the team at Jam (spreadjam.com)",
-  "owner": { "name": "Jam", "url": "https://www.spreadjam.com" },
+  "name": "hotel-aeo",
+  "description": "AI discoverability and bookability audits for independent hotels",
+  "owner": { "name": "Noah McGill", "url": "https://github.com/noahmcgill" },
   "plugins": [
     {
-      "name": "openaeo",
+      "name": "hotel-aeo",
       "source": "./",
-      "description": "OpenAEO: a free AI search (AEO) audit for your product. Finds the questions buyers ask AI, who gets recommended instead of you, what AI gets wrong, and what to fix.",
+      "description": "Hotel AEO: an AI discoverability and bookability audit for independent and boutique hotels.",
       "license": "MIT",
-      "homepage": "https://github.com/wespreadjam/openaeo"
+      "homepage": "https://github.com/noahmcgill/hotel-aeo"
     }
   ]
 }

@@ -85,4 +85,4 @@ If engines cite your docs but not your marketing pages, check whether the docs l
 - [ ] canonicals and hreflang on duplicates
 - [ ] Search Console and Bing Webmaster Tools checked
 
-The openaeo skill's `site_check.py` does most of the automatic ones with only the Python standard library.
+The hotel-aeo skill's `site_check.py` does most of the automatic ones (plus hotel structured data, rooms and policies as text, and booking engine checks) with only the Python standard library.

@@ -1,5 +1,7 @@
 # Method
 
+> Inherited from OpenAEO, written from Jam's audits of software and consumer brands. The method applies to hotels unchanged; where it says "product" or "buyer", read "hotel" and "traveller". Hotel specifics are in the skill's `references/`.
+
 How we research, measure and decide what to fix when the goal is getting a product recommended by ChatGPT, Claude, Gemini, Perplexity, Copilot and Google's AI answers. Every rule here came from running audits and an automated tracking pipeline, and most of them came from getting something wrong first.
 
 Everything is doable by hand with a browser, a folder of text files and an AI coding agent. Where we automate a step, the page says how to do the manual version.
@@ -42,4 +44,4 @@ Everything is doable by hand with a browser, a folder of text files and an AI co
 9. Check that citations support the sentence, not just that they load.
 10. Measure the noise floor before claiming anything moved.
 
-The openaeo skill in [../../skills/openaeo/](../../skills/openaeo/) runs a one-pass version of this with your agent.
+The hotel-aeo skill in [../../skills/hotel-aeo/](../../skills/hotel-aeo/) applies this method to hotels, with automated multi-engine, multi-location collection.

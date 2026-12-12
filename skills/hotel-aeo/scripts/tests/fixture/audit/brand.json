@@ -1,0 +1,17 @@
+{
+  "brand": "The Marlow",
+  "aliases": ["Marlow Hudson"],
+  "domain": "https://www.themarlow.example/",
+  "booking_hosts": ["be.synxis.com"],
+  "destination": {"city": "Hudson", "region": "New York", "country": "US"},
+  "not_confused_with": [{"name": "Marlow House Inn", "domain": "marlowhouse.example", "terms": ["vermont", "woodstock"]}],
+  "competitors": {
+    "Foundry House": "foundryhouse.example",
+    "The Larkspur": {"domain": "larkspurhotel.example", "aliases": ["Larkspur Hotel"]}
+  },
+  "intermediaries": {"visit-hudson.example": "tourism"},
+  "locations": [
+    {"id": "nyc", "label": "New York", "city": "New York", "region": "New York", "country": "US", "timezone": "America/New_York", "lat": 40.71, "lon": -74.0, "serpapi_location": "New York,New York,United States"},
+    {"id": "lon", "label": "London", "city": "London", "region": "England", "country": "GB", "timezone": "Europe/London", "lat": 51.5, "lon": -0.12}
+  ]
+}

@@ -1,0 +1,6 @@
+{"answers": {
+ "chatgpt-api/nyc/p001-s1": {"is_answer": true, "recommended": [{"name": "The Marlow", "links": ["https://www.themarlow.example/pets"]}, {"name": "Foundry House", "links": []}], "brand_named": true, "brand_described_as_other_property": false, "brand_claims": [{"topic": "pets", "claim": "Dogs stay for $40 a night."}], "reason_not_recommended": "", "checked": true},
+ "chatgpt-api/nyc/p001-s2": {"is_answer": true, "recommended": [{"name": "foundry house", "links": []}, {"name": "Larkspur Hotel", "links": ["larkspurhotel.example"]}, {"name": "The Marlow", "links": ["https://www.booking.com/hotel/us/the-marlow.html"]}], "brand_named": true, "brand_described_as_other_property": false, "brand_claims": [], "reason_not_recommended": ""},
+ "chatgpt-api/nyc/p002-s1": {"is_answer": true, "recommended": [], "brand_named": false, "brand_described_as_other_property": false, "brand_claims": [], "reason_not_recommended": ""},
+ "chatgpt-api/lon/p001-s1": {"is_answer": true, "recommended": [{"name": "The Larkspur", "links": []}, {"name": "Riverbend Inn", "links": []}], "brand_named": false, "brand_described_as_other_property": false, "brand_claims": [], "reason_not_recommended": ""}
+}}
