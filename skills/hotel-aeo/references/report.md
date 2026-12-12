@@ -10,6 +10,7 @@
 | Accurate | A–F | N wrong facts, repeated in N answers | e.g. 4 engines say there's no parking |
 | Direct | A–F | direct link in N of M answers that recommend the hotel | e.g. 70% of links go to Booking.com |
 | Bookable | A–F | agent reached a priced room in N of 6 tries | e.g. date picker blocks agents |
+| Google direct | A–F | own site bookable on Google on N of 3 dates; N of M comp-set hotels are | e.g. no free booking links; competitors have them |
 | Readable | A–F | site checks passed N of M | e.g. Cloudflare challenges ChatGPT's crawler |
 
 Then 3 sentences: the most important true finding, the biggest opportunity (often the vacancy: questions nobody wins), and the first three fixes. Grades are a summary of the numbers, so define them in the report (e.g. Discoverable A = recommended in over 40% of answers and first in over 15%) and keep the same definitions on reruns.
@@ -38,7 +39,7 @@ Link channel shares for this hotel vs the comp set, by engine. Which OTAs AI sen
 
 ## 6. Bookability
 
-The agent test table, deep links, blockers and owners.
+The agent test table, the Google Hotels table for the hotel and comp set, deep links, the booking engine summary (what was observed, and the questions for the vendor), blockers and owners.
 
 ## 7. Sources and profiles
 
@@ -55,6 +56,7 @@ Problems from `site-check.json` and the manual checks, worst first.
 - "Change Google Business Profile attribute 'Pets allowed' to Yes; 4 engines say pets aren't allowed in 23 answers."
 - "Ask the web vendor to allow OAI-SearchBot through Cloudflare; ChatGPT's crawler gets a challenge page."
 - "Write a 'Car-free from NYC' page; 18 of 30 car-free answers recommend no hotel at all."
+- "Ask SynXis to switch on Google free booking links; the hotel's own site isn't a booking option on Google on any of 3 dates, while 3 of 4 comp-set hotels' are."
 - "Add `arrive`/`depart` deep links to every room page's Book button; agents failed at the date picker in 4 of 6 runs."
 
 Never vague ("improve content", "build authority").

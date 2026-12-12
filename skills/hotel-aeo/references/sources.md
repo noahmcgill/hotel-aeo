@@ -21,7 +21,7 @@ Check each, and put them side by side:
 | Site | What to check |
 |---|---|
 | Google Business Profile | category (Hotel / Boutique hotel), description, hotel attributes (pets, parking, pool, accessibility), photos, hours of outlets, Q&A, review count and recency, owner responses, "book" links and free booking links |
-| Google Hotel Center / free booking links | whether the hotel's own site appears as a booking option next to OTAs, and at what price |
+| Google Hotel Center / free booking links | whether the hotel's own site appears as a booking option next to OTAs, and at what price (`google_hotels.py`; see `bookability.md` section 3) |
 | Tripadvisor | ranking in the destination, description, amenities, awards, review recency |
 | Booking.com, Expedia (and Hotels.com, Agoda) | property description, facilities checklist, policies (pets, parking fees, check-in), review score and count |
 | Apple Business Connect / Apple Maps | listing exists, name, category, photos |

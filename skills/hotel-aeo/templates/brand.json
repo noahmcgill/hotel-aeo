@@ -1,35 +1,140 @@
 {
   "brand": "The Marlow",
-  "aliases": ["The Marlow Hotel", "Marlow Hudson"],
+  "aliases": [
+    "The Marlow Hotel",
+    "Marlow Hudson"
+  ],
   "domain": "themarlow.example",
-  "booking_engine": {"vendor": "SynXis", "url": "https://be.synxis.com/?hotel=00000"},
-  "booking_hosts": ["be.synxis.com"],
+  "booking_engine": {
+    "vendor": "SynXis",
+    "url": "https://be.synxis.com/?hotel=00000"
+  },
+  "booking_hosts": [
+    "be.synxis.com"
+  ],
   "type": "boutique hotel",
   "rooms": 28,
   "rate_range": "$240-$520 a night, before tax",
   "description": "The Marlow is a 28-room boutique hotel on Warren Street in Hudson, New York, in a restored 1870s bank building, with a restaurant, a rooftop bar and dog-friendly rooms.",
-  "destination": {"city": "Hudson", "region": "New York", "country": "US", "neighborhood": "Warren Street, downtown Hudson"},
-  "landmarks": ["Olana State Historic Site", "Hudson Amtrak station", "Basilica Hudson", "Catskill Mountains"],
-  "guests": [
-    {"title": "Weekend couples from NYC", "blurb": "couples driving or taking Amtrak up for a 1-2 night getaway"},
-    {"title": "Wedding guests", "blurb": "guests of weddings at Hudson Valley venues who need a room block"},
-    {"title": "Dog owners", "blurb": "travellers bringing a dog"}
+  "destination": {
+    "city": "Hudson",
+    "region": "New York",
+    "country": "US",
+    "neighborhood": "Warren Street, downtown Hudson"
+  },
+  "landmarks": [
+    "Olana State Historic Site",
+    "Hudson Amtrak station",
+    "Basilica Hudson",
+    "Catskill Mountains"
   ],
-  "not_confused_with": [{"name": "Marlow House Inn", "domain": "marlowhouse.example", "terms": ["Vermont", "Woodstock"]}],
+  "guests": [
+    {
+      "title": "Weekend couples from NYC",
+      "blurb": "couples driving or taking Amtrak up for a 1-2 night getaway"
+    },
+    {
+      "title": "Wedding guests",
+      "blurb": "guests of weddings at Hudson Valley venues who need a room block"
+    },
+    {
+      "title": "Dog owners",
+      "blurb": "travellers bringing a dog"
+    }
+  ],
+  "not_confused_with": [
+    {
+      "name": "Marlow House Inn",
+      "domain": "marlowhouse.example",
+      "terms": [
+        "Vermont",
+        "Woodstock"
+      ]
+    }
+  ],
   "competitors": {
     "Foundry House": "foundryhouse.example",
-    "The Larkspur": {"domain": "larkspurhotel.example", "aliases": ["Larkspur Hotel"]},
+    "The Larkspur": {
+      "domain": "larkspurhotel.example",
+      "aliases": [
+        "Larkspur Hotel"
+      ]
+    },
     "Riverbend Inn": "riverbendinn.example",
-    "Hotel Ostrander": {"domain": "ostrander.example", "aliases": ["The Ostrander"]}
+    "Hotel Ostrander": {
+      "domain": "ostrander.example",
+      "aliases": [
+        "The Ostrander"
+      ]
+    }
   },
   "intermediaries": {
     "comment": "Added to the defaults in score_answers.py (Booking.com, Expedia group, Agoda, Trip.com, Priceline, Google Hotels, Kayak, Trivago, Tripadvisor, Yelp, Mr & Mrs Smith, Tablet, Airbnb, Vrbo...). Classes: ota, metasearch, review, maps, affiliation, social, press, tourism.",
     "visit-hudson.example": "tourism"
   },
   "locations": [
-    {"id": "nyc", "label": "New York City (top feeder market)", "city": "New York", "region": "New York", "country": "US", "timezone": "America/New_York", "lat": 40.7128, "lon": -74.006, "serpapi_location": "New York,New York,United States"},
-    {"id": "bos", "label": "Boston (feeder market)", "city": "Boston", "region": "Massachusetts", "country": "US", "timezone": "America/New_York", "lat": 42.3601, "lon": -71.0589, "serpapi_location": "Boston,Massachusetts,United States"},
-    {"id": "local", "label": "In destination", "city": "Hudson", "region": "New York", "country": "US", "timezone": "America/New_York", "lat": 42.2529, "lon": -73.791, "serpapi_location": "Hudson,New York,United States"},
-    {"id": "lon", "label": "London (international)", "city": "London", "region": "England", "country": "GB", "timezone": "Europe/London", "lat": 51.5072, "lon": -0.1276, "serpapi_location": "London,England,United Kingdom"}
-  ]
+    {
+      "id": "nyc",
+      "label": "New York City (top feeder market)",
+      "city": "New York",
+      "region": "New York",
+      "country": "US",
+      "timezone": "America/New_York",
+      "lat": 40.7128,
+      "lon": -74.006,
+      "serpapi_location": "New York,New York,United States"
+    },
+    {
+      "id": "bos",
+      "label": "Boston (feeder market)",
+      "city": "Boston",
+      "region": "Massachusetts",
+      "country": "US",
+      "timezone": "America/New_York",
+      "lat": 42.3601,
+      "lon": -71.0589,
+      "serpapi_location": "Boston,Massachusetts,United States"
+    },
+    {
+      "id": "local",
+      "label": "In destination",
+      "city": "Hudson",
+      "region": "New York",
+      "country": "US",
+      "timezone": "America/New_York",
+      "lat": 42.2529,
+      "lon": -73.791,
+      "serpapi_location": "Hudson,New York,United States"
+    },
+    {
+      "id": "lon",
+      "label": "London (international)",
+      "city": "London",
+      "region": "England",
+      "country": "GB",
+      "timezone": "Europe/London",
+      "lat": 51.5072,
+      "lon": -0.1276,
+      "serpapi_location": "London,England,United Kingdom"
+    }
+  ],
+  "google_hotels": {
+    "comment": "Dates for google_hotels.py: a weekend, a midweek night and a peak date, 3-10 weeks out. Add a property_token here if the script can't find a hotel by name.",
+    "dates": [
+      [
+        "2027-03-12",
+        "2027-03-14"
+      ],
+      [
+        "2027-03-16",
+        "2027-03-17"
+      ],
+      [
+        "2027-10-08",
+        "2027-10-10"
+      ]
+    ],
+    "currency": "USD",
+    "property_tokens": {}
+  }
 }

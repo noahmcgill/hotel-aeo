@@ -30,6 +30,7 @@ One folder per property: `audits/<property-slug>/` (called `AUDIT` below). Keep 
 | `AUDIT/labels.json` | recommendation labels per answer (from `label_answers.py`, hand-checked) |
 | `AUDIT/results.json` | scores, so the next run can compare |
 | `AUDIT/site-check.json` | technical checks on the site and booking engine |
+| `AUDIT/google-hotels.json` | Google Hotels: official booking option, price vs OTAs, booking path, for the hotel and comp set |
 | `AUDIT/accuracy.md`, `AUDIT/sources.md`, `AUDIT/bookability.md` | notes from Steps 5, 6 and 8 |
 | `AUDIT/report.md` | the report and the ranked fix list |
 | `AUDIT/fixes/` | drafted page copy, profile text, vendor tickets, outreach emails |
@@ -126,7 +127,16 @@ It checks AI crawler access on the hotel's site **and** its booking engine host 
 
 ## Step 8: Bookability
 
-Read `references/bookability.md` and run the agent booking test: a browser agent tries to go from the hotel's homepage to a priced room for given dates, and from an AI answer's link to the same point, stopping before guest or payment details. Record every step, where it got stuck and why, and whether a rate deep link exists. Also check rate parity: the direct price against the OTA prices AI quotes. Save to `AUDIT/bookability.md`.
+Run the Google Hotels check (SerpApi; about 1 search per hotel plus 1 per date pair, so tell the user the count from `--dry-run` first):
+
+```bash
+python3 <skill>/scripts/google_hotels.py AUDIT --dry-run
+python3 <skill>/scripts/google_hotels.py AUDIT --dates <weekend>,<weekday>,<peak>
+```
+
+It records, for the hotel and every comp-set hotel, whether Google lists the hotel's own site as a booking option ("official"), the official price against the cheapest OTA, and where the official link really goes (the booking engine or connectivity partner feeding Google). Spot-check one date on google.com before reporting it.
+
+Then read `references/bookability.md` and run the agent booking test: a browser agent tries to go from the hotel's homepage to a priced room for given dates, and from an AI answer's link to the same point, stopping before guest or payment details. Record every step, where it got stuck and why, and whether a rate deep link exists. Also check rate parity: the direct price against the OTA prices AI quotes, and write down what can and can't be said about the booking engine (`references/bookability.md`, section 7). Save to `AUDIT/bookability.md`.
 
 ## Step 9: Report
 

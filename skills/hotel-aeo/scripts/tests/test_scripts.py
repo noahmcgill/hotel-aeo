@@ -212,4 +212,71 @@ res = run(os.path.join(SCRIPTS, "paste_pack.py"), a)
 pack = open(os.path.join(a, "paste-pack-nyc.md")).read()
 assert "p001" in pack and "b01" in pack and "p002" not in pack and "answers/<app>/nyc/p001.md" in pack
 print("label_answers and paste_pack checks passed")
+# ---------------- google_hotels ----------------
+import google_hotels as gh  # noqa: E402
+
+d = gh.decode_link("https://www.google.com/travel/lodging/clk?pc=x&pcurl=https://linkcenterus.derbysoftca.com/dplatform-linkcenter/booking.htm?hotelCode%3DHILTON-DPSBA%26x%3D1&ap=1")
+assert d["kind"] == "lodging" and d["host"] == "linkcenterus.derbysoftca.com" and gh.vendor_for(d["host"], []) == "DerbySoft", d
+assert gh.decode_link("https://www.google.com/aclk?sa=l&ai=abc&adurl")["kind"] == "ad"
+assert [(b - a).days for a, b in gh.default_dates(gh.datetime.date(2026, 12, 11))] == [2, 1, 2]
+
+
+def lodging(dest):
+    return "https://www.google.com/travel/lodging/clk?pc=1&pcurl=" + gh.urllib.parse.quote(dest, safe="")
+
+
+def gh_fake(method, url, headers=None, body=None, **kw):
+    q = dict(gh.urllib.parse.parse_qsl(gh.urllib.parse.urlparse(url).query))
+    assert q["engine"] == "google_hotels" and q["gl"] == "us"
+    if q.get("property_token") == "TOK_M":
+        day = q["check_in_date"]
+        if day == "2027-03-12":
+            return {"name": "The Marlow Hotel", "check_in_time": "3:00 PM", "link": "https://themarlow.example/",
+                    "featured_prices": [{"source": "The Marlow", "official": True, "link": "https://www.google.com/aclk?sa=l&adurl",
+                                         "total_rate": {"extracted_lowest": 300}}],
+                    "prices": [{"source": "The Marlow", "official": True, "link": lodging("https://be.synxis.com/?hotel=1&arrive=2027-03-12"),
+                                "total_rate": {"extracted_lowest": 300}},
+                               {"source": "Booking.com", "link": "https://www.google.com/travel/lodging/clk?pcurl=https%3A%2F%2Fbooking.com%2Fx",
+                                "total_rate": {"extracted_lowest": 280}}]}
+        if day == "2027-03-16":
+            return {"name": "The Marlow Hotel", "prices": [{"source": "Expedia.com", "total_rate": {"extracted_lowest": 150}}]}
+        return {"name": "The Marlow Hotel", "prices": [
+            {"source": "The Marlow", "official": True, "link": lodging("https://be.synxis.com/?hotel=1"), "total_rate": {"extracted_lowest": 250}},
+            {"source": "Expedia.com", "total_rate": {"extracted_lowest": 260}}]}
+    if q.get("q", "").startswith("The Marlow"):
+        return {"properties": [{"name": "The Marlow Hotel", "property_token": "TOK_M"}, {"name": "Riverside Motel", "property_token": "Z"}]}
+    if q.get("q", "").startswith("Foundry House") or q.get("property_token") == "TOK_F":
+        # No "official" key: falls back to matching the source name.
+        return {"name": "Foundry House", "property_token": "TOK_F",
+                "prices": [{"source": "Foundry House", "total_rate": {"extracted_lowest": 200}},
+                           {"source": "Booking.com", "total_rate": {"extracted_lowest": 210}}]}
+    if q.get("q", "").startswith("The Larkspur"):
+        return {"properties": []}
+    raise AssertionError(url)
+
+
+a = copy_audit()
+res = run(os.path.join(SCRIPTS, "google_hotels.py"), a, "--dry-run", "--dates", "2027-03-12:2027-03-14,2027-03-16:2027-03-17,2027-05-07:2027-05-09")
+assert "3 hotels x 3 date pairs: about 12 SerpApi searches" in res.stdout, res.stdout
+collect.http_json = gh_fake
+gh.collect.http_json = gh_fake
+os.environ["SERPAPI_API_KEY"] = "test"
+sys.argv = ["google_hotels.py", a, "--dates", "2027-03-12:2027-03-14,2027-03-16:2027-03-17,2027-05-07:2027-05-09"]
+assert gh.main() == 0
+del os.environ["SERPAPI_API_KEY"]
+g = json.load(open(os.path.join(a, "google-hotels.json")))
+m = g["summary"]["The Marlow"]
+assert m["official_dates"] == "2/3" and m["official_featured_dates"] == 1 and m["official_dearer_dates"] == "1/2", m
+assert m["destinations"] == ["be.synxis.com (hotel's own site or booking engine)"], m
+r1 = g["hotels"]["The Marlow"]["dates"]["2027-03-12:2027-03-14"]
+assert r1["price_gap"]["difference"] == 20 and r1["price_gap"]["cheapest_other_source"] == "Booking.com"
+assert set(r1["official_link_kinds"]) == {"ad", "lodging"}
+assert g["hotels"]["The Marlow"]["facts"]["check_in_time"] == "3:00 PM"
+assert g["summary"]["Foundry House"]["official_dates"] == "3/3"
+assert g["hotels"]["Foundry House"]["dates"]["2027-03-12:2027-03-14"]["official_detected_by"] == ["name"]
+assert "not found" in g["hotels"]["The Larkspur"]["error"]
+assert any("appears on 2 of 3 date pairs" in p for p in g["problems"]), g["problems"]
+assert any("1 of 1 comp-set hotels" in p for p in g["problems"]), g["problems"]
+assert json.load(open(os.path.join(a, "google-hotels-tokens.json"))) == {"The Marlow": "TOK_M", "Foundry House": "TOK_F"}
+print("google_hotels checks passed")
 print("all checks passed")

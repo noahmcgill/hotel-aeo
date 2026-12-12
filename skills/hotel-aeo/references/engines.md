@@ -12,6 +12,8 @@
 | `google-aioverview` | SerpApi `google` (the AI Overview block, when Google shows one) | SerpApi `location` + `gl`/`hl` | the AI Overview above search results |
 | `*-app` | by hand, from the paste pack | VPN or a person in that market | what guests actually see |
 
+The same SerpApi key runs `google_hotels.py` (Google's hotel booking options; see `bookability.md`).
+
 Copilot, Meta AI and Grok have no suitable public API: collect them by hand (`copilot-app`, `meta-app`, `grok-app`) if the hotel's guests use them. Copilot answers from Bing's index, so Bing Places and Bing Webmaster Tools matter for it.
 
 Also check **booking surfaces inside the assistants**: OTA apps and integrations in ChatGPT (Booking.com, Expedia and others), hotel booking in Perplexity, Google's hotel results in AI Mode. Ask 5 high-priority prompts in each, note whether the hotel appears and which channel the booking would go through. Record these in `AUDIT/bookability.md`; they change fast, so date every observation.

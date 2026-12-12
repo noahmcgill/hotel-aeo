@@ -16,8 +16,8 @@ Forked from [OpenAEO](https://github.com/wespreadjam/openaeo) by Jam (MIT). The 
 | Accuracy | Every claim AI makes about the hotel checked against the fact sheet, traced to its source (Google Business Profile, OTA listings, old pages, press). |
 | Sources | What AI cites for the destination, lists and threads that name the comp set but not the hotel, and the hotel's profiles across Google, Tripadvisor, OTAs, Apple, Bing and affiliations. |
 | Site | AI crawler access on the site and booking engine, hotel structured data, rooms, rates and policies as text, booking engine vendor, iframes and deep links, sitemaps, and a crawl of key pages. |
-| Bookability | A browser agent tries to reach a priced room for given dates, from the homepage and from AI answers' links. Deep links, rate parity, and booking inside the assistants. |
-| Report | A one-page scorecard (discoverable, accurate, direct, bookable, readable), the evidence, and a ranked fix list where every fix has an owner: hotel team, web vendor, booking engine vendor. |
+| Bookability | A browser agent tries to reach a priced room for given dates, from the homepage and from AI answers' links. A Google Hotels check (via SerpApi) for the hotel and its comp set: is the hotel's own site a booking option on Google, at what price against OTAs, and which booking engine or connectivity partner feeds it. Deep links, rate parity, what can and can't be said about the booking engine, and booking inside the assistants. |
+| Report | A one-page scorecard (discoverable, accurate, direct, bookable, Google direct, readable), the evidence, and a ranked fix list where every fix has an owner: hotel team, web vendor, booking engine vendor. |
 | Fixes | Drafted page copy, structured data, profile text, vendor tickets, correction requests and outreach. Nothing is published or sent automatically. |
 | Measure, rerun | AI referral tracking across site and booking engine, then the same prompts, engines, locations and samples rerun after fixes ship. |
 
@@ -34,7 +34,7 @@ Then ask: "run a hotel AEO audit for <hotel website>". Other agents: point them 
 
 ### Requirements
 
-- Python 3. `site_check.py`, `score_answers.py` and `paste_pack.py` use only the standard library.
+- Python 3. `site_check.py`, `score_answers.py`, `paste_pack.py` and `google_hotels.py` use only the standard library.
 - `pip install anthropic` for the Claude engine and the labeller (credentials from `ant auth login` or `ANTHROPIC_API_KEY`).
 - API keys for the other engines you enable, as environment variables named in `engines.json`: `OPENAI_API_KEY`, `PERPLEXITY_API_KEY`, `GEMINI_API_KEY`, `SERPAPI_API_KEY`. Keys never go in the audit folder.
 - Collection and labelling cost money. `collect.py --dry-run` and `label_answers.py --dry-run` count the calls first.

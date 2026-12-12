@@ -28,7 +28,7 @@ Most hotel sites run on a website builder or a hotel CMS the hotel doesn't edit 
 ## Vendor tickets
 
 - **Web vendor**: robots.txt/CDN changes for AI search crawlers, server-rendered text for key pages, redirects for dead URLs, structured data, llms.txt, sitemap dates.
-- **Booking engine vendor**: deep-link support and its URL pattern, crawler access to non-rate pages, mobile usability problems found in the agent test, fee display.
+- **Booking engine vendor**: Google free booking links (on, working on every date, which rates are sent), deep-link support and its URL pattern, crawler access to non-rate pages, mobile usability problems found in the agent test, fee display, GA4 cross-domain tracking. Use the question list in `bookability.md` section 7.
 
 Each ticket: the problem, the evidence (screenshots or the check output), the exact change, and how to verify it.
 

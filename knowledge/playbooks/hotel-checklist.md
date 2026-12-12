@@ -24,7 +24,7 @@ The checks to run first for an independent or boutique hotel, grouped by what th
 - [ ] An AI agent can get from the homepage to a priced room for given dates. (`references/bookability.md`)
 - [ ] The booking engine supports dated deep links, and the site's Book buttons use them.
 - [ ] The booking engine is linked as well as embedded (not only inside an iframe).
-- [ ] Google free booking links show the hotel's own site next to the OTAs.
+- [ ] Google free booking links show the hotel's own site next to the OTAs, on every test date (`google_hotels.py`).
 - [ ] Direct price at or below OTA prices for the same room and dates, with direct perks written as text.
 - [ ] Cross-domain analytics between site and booking engine, so AI-referred bookings are counted. (`references/measure.md`)
 
