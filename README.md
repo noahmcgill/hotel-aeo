@@ -36,7 +36,7 @@ Then ask: "run a hotel AEO audit for <hotel website>". Other agents: point them 
 
 - Python 3. `site_check.py`, `score_answers.py`, `paste_pack.py` and `google_hotels.py` use only the standard library.
 - `pip install anthropic` for the Claude engine and the labeller. Credentials: run `ant auth login` once (a browser sign-in to a Claude Console account, no key to copy), or set `ANTHROPIC_API_KEY`. The Console account is separate from a claude.ai subscription; API use is billed to it.
-- API keys for the other engines you enable, as environment variables named in `engines.json`: `OPENAI_API_KEY`, `PERPLEXITY_API_KEY`, `GEMINI_API_KEY`, and `SERPAPI_API_KEY` (one key covers Google AI Mode, AI Overviews, Copilot and the Google Hotels check). Keys never go in the audit folder.
+- API keys for the other engines you enable, as environment variables named in `engines.json`: `OPENAI_API_KEY`, `PERPLEXITY_API_KEY`, `GEMINI_API_KEY`, and `SERPAPI_API_KEY` (one key covers Google AI Mode, AI Overviews, Copilot and the Google Hotels check). Keys never go in the audit folder. An engine whose key is missing, rejected or out of credit is skipped (the rest still run) and listed in `engines-skipped.json`, so the report can say which engines are missing; add the key and rerun to fill them in.
 - Meta AI and Grok have no suitable API; collect them by hand from the paste pack if the hotel's guests use them.
 - Collection and labelling cost money. `collect.py --dry-run` and `label_answers.py --dry-run` count the calls first.
 

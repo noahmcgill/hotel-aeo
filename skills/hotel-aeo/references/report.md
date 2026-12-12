@@ -17,7 +17,7 @@ Then 3 sentences: the most important true finding, the biggest opportunity (ofte
 
 ## 2. What was measured
 
-Hotel, comp set, locations, engines and models, surfaces (API vs app), prompts per cohort, samples, dates, label-audit agreement. Assumptions to correct.
+Hotel, comp set, locations, engines and models, surfaces (API vs app), prompts per cohort, samples, dates, label-audit agreement. Engines and checks that were skipped and why (`engines-skipped.json`, a `skipped` entry in `google-hotels.json`): their numbers are missing, not zero, so leave their rows out of tables rather than showing 0%. Assumptions to correct.
 
 ## 3. Discoverability
 

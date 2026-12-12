@@ -72,13 +72,15 @@ Read `references/engines.md`. Two kinds of collection, both needed:
 python3 <skill>/scripts/collect.py AUDIT --dry-run
 ```
 
-It prints how many requests the run will make, per engine and location, and which API keys are missing. Show the user the count and the rough cost per answer from `references/engines.md`, and **get a yes before running it for real**:
+It prints how many requests the run will make, per engine and location, and which engines will be skipped because their API key isn't set. Show the user the count and the rough cost per answer from `references/engines.md`, and **get a yes before running it for real**:
 
 ```bash
 python3 <skill>/scripts/collect.py AUDIT --samples 3
 ```
 
-Each high-priority prompt is collected `--samples` times per engine per location; other prompts once (`--samples-other`). Collection resumes: rerunning skips answers already saved. Failed and empty answers are written to `AUDIT/collect-errors.json`, not as answers.
+Each high-priority prompt is collected `--samples` times per engine per location; other prompts once (`--samples-other`). Collection resumes: rerunning skips answers already saved. Failed and empty answers are logged in `AUDIT/collect-log.jsonl`, not saved as answers.
+
+**Missing or rejected keys don't stop the run.** An engine whose key isn't set is skipped before anything is sent. An engine whose key is rejected (HTTP 401), lacks access (403) or is out of credit is skipped at its first failure, along with any other engine sharing a rejected key (the three SerpApi engines share one). Each skip and its reason goes in `AUDIT/engines-skipped.json`. Tell the user which engines were skipped and why; once a key is fixed, rerun and only the missing answers are collected. In the report, a skipped engine's numbers are missing, not zero. The Google Hotels check does the same, recording `skipped` in `google-hotels.json`. Labelling (`label_answers.py`) needs Claude credentials; without them, score names-only and say so.
 
 **Consumer apps (calibration).** Guests use the apps, and they differ from the APIs. Run:
 

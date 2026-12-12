@@ -177,7 +177,16 @@ def property_facts(data):
 
 def serp(params, key):
     p = dict(params, engine="google_hotels", api_key=key)
-    return collect.http_json("GET", ENDPOINT + "?" + urllib.parse.urlencode(p), {})
+    data = collect.http_json("GET", ENDPOINT + "?" + urllib.parse.urlencode(p), {})
+    collect.serpapi_account_error(data)
+    return data
+
+
+def write_skipped(folder, reason):
+    """Record that the check didn't run, so the report says so instead of reading it as 'no official option'."""
+    out = os.path.join(folder, "google-hotels.json")
+    json.dump({"skipped": reason, "checked_at": datetime.date.today().isoformat()}, open(out, "w"), indent=1)
+    print(f"Google Hotels check skipped: {reason}. Recorded in {out}; the rest of the audit can go on.")
 
 
 def find_property(name, names, city, base, key):
@@ -240,7 +249,8 @@ def main():
         return 0
     key = os.environ.get("SERPAPI_API_KEY")
     if not key:
-        sys.exit("Set SERPAPI_API_KEY first.")
+        write_skipped(folder, "SERPAPI_API_KEY is not set")
+        return 0
 
     raw_dir = os.path.join(folder, "google-hotels-raw")
     os.makedirs(raw_dir, exist_ok=True)
@@ -273,6 +283,10 @@ def main():
                     entry["facts"] = property_facts(data)
                 entry["dates"][f"{a}:{b}"] = parse_details(data, h["names"], own_hosts if h["is_brand"] else [])
         except Exception as e:
+            why = collect.key_problem(e)
+            if why:
+                write_skipped(folder, why)
+                return 0
             entry["error"] = str(e)[:500]
         report["hotels"][name] = entry
 

@@ -299,6 +299,12 @@ def main():
                 shown[f"{parts[0]} @ {parts[1]}" if len(parts) > 2 else parts[0]]["answered" if st == "ok" else "no_answer"] += 1
         summary["answer_shown_by_engine_location"] = {
             k: f"{v['answered']}/{v['answered'] + v['no_answer']}" for k, v in sorted(shown.items()) if v["no_answer"]}
+    sk = os.path.join(folder, "engines-skipped.json")
+    if os.path.exists(sk):
+        summary["engines_skipped"] = {e: v.get("reason", "") for e, v in json.load(open(sk)).items()}
+    gh = os.path.join(folder, "google-hotels.json")
+    if os.path.exists(gh) and json.load(open(gh)).get("skipped"):
+        summary["google_hotels_skipped"] = json.load(open(gh))["skipped"]
     branded = [r for r in rows if r["cohort"] == "branded"]
     summary["branded_answers"] = len(branded)
     summary["brand_claims_count"] = sum(len(r.get("brand_claims", [])) for r in rows)
@@ -329,6 +335,10 @@ def main():
     if summary.get("answer_shown_by_engine_location"):
         print("Answer shown (e.g. Google showed an AI Overview):",
               ", ".join(f"{k} {v}" for k, v in summary["answer_shown_by_engine_location"].items()))
+    for e, why in (summary.get("engines_skipped") or {}).items():
+        print(f"Not collected: {e} ({why}). Say so in the report; its numbers are missing, not zero.")
+    if summary.get("google_hotels_skipped"):
+        print(f"Google Hotels check not run: {summary['google_hotels_skipped']}.")
     print("Top cited:", ", ".join(f"{d} [{c}] {n}" for d, n, c in summary["top_cited_domains"][:10]))
     print(f"\nSaved {out_path}.")
 

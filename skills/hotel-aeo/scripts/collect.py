@@ -36,6 +36,35 @@ _log_lock = threading.Lock()
 
 # ---------- HTTP ----------
 
+class HTTPStatusError(RuntimeError):
+    def __init__(self, status, detail):
+        super().__init__(f"HTTP {status}: {detail}")
+        self.status = status
+        self.detail = detail
+
+
+class KeyProblem(RuntimeError):
+    """The engine's credentials are missing, rejected or out of credit: skip the engine, don't retry each answer."""
+
+
+def key_problem(exc):
+    """A short reason if EXC means the engine's key can't be used (401/403, no credit, no credentials), else None."""
+    if isinstance(exc, KeyProblem):
+        return str(exc)
+    status = getattr(exc, "status", None) or getattr(exc, "status_code", None)
+    text = str(exc).lower()
+    if status == 401:
+        return "key rejected (HTTP 401)"
+    if status == 403:
+        return "access denied (HTTP 403): key lacks access to this API or model"
+    if status == 429 and "insufficient_quota" in text:
+        return "account has no credit left (insufficient_quota)"
+    if type(exc).__module__.startswith("anthropic") and status is None and any(
+            w in text for w in ("api_key", "auth_token", "authentication", "credential")):
+        return "no Anthropic credentials found (run `ant auth login` or set ANTHROPIC_API_KEY)"
+    return None
+
+
 def http_json(method, url, headers=None, body=None, timeout=240, tries=4):
     data = json.dumps(body).encode() if body is not None else None
     hdrs = {"Content-Type": "application/json", "Accept": "application/json", **(headers or {})}
@@ -47,15 +76,15 @@ def http_json(method, url, headers=None, body=None, timeout=240, tries=4):
                 return json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
             detail = e.read(2000).decode("utf-8", "replace")
-            last = f"HTTP {e.code}: {detail}"
-            if e.code in (408, 409, 429) or e.code >= 500:
+            last = HTTPStatusError(e.code, detail)
+            if (e.code in (408, 409, 429) or e.code >= 500) and "insufficient_quota" not in detail:
                 time.sleep(min(60, 4 * 2 ** attempt))
                 continue
-            raise RuntimeError(last)
+            raise last
         except (urllib.error.URLError, TimeoutError) as e:
-            last = f"network: {e}"
+            last = RuntimeError(f"network: {e}")
             time.sleep(min(60, 4 * 2 ** attempt))
-    raise RuntimeError(last)
+    raise last
 
 
 # ---------- defensive response parsing ----------
@@ -209,6 +238,16 @@ def serpapi_links(block):
 GOOGLE_ENGINES = ("google_ai_mode", "google")
 
 
+def serpapi_account_error(raw):
+    """SerpApi puts key and quota problems in a top-level "error" string; stop the engine on those."""
+    err = str(raw.get("error", "")) if isinstance(raw, dict) else ""
+    low = err.lower()
+    if "api key" in low or "api_key" in low:
+        raise KeyProblem(f"SerpApi rejected the key: {err[:200]}")
+    if "run out of searches" in low or "searches per month" in low:
+        raise KeyProblem(f"SerpApi account has no searches left: {err[:200]}")
+
+
 def ask_serpapi(cfg, key, prompt, loc):
     """google_ai_mode (AI Mode tab), google (the AI Overview above normal results), bing_copilot (Copilot)."""
     engine = cfg.get("engine", "google_ai_mode")
@@ -225,6 +264,7 @@ def ask_serpapi(cfg, key, prompt, loc):
         params["hl"] = cfg.get("hl", "en")
     base = cfg.get("endpoint", "https://serpapi.com/search.json")
     raw = http_json("GET", base + "?" + urllib.parse.urlencode(params), {})
+    serpapi_account_error(raw)
     if engine == "google":
         block = raw.get("ai_overview")
         if not block:
@@ -287,6 +327,22 @@ def write_answer(path, meta, result):
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(head + body)
     os.replace(tmp, path)
+
+
+def update_skipped(folder, skipped, collected):
+    """AUDIT/engines-skipped.json: engines left out of collection and why. An engine that collected
+    answers in this run is taken off the list."""
+    path = os.path.join(folder, "engines-skipped.json")
+    rec = load_json(path, {}) if os.path.exists(path) else {}
+    for eid in collected:
+        rec.pop(eid, None)
+    rec.update(skipped)
+    if rec:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(rec, f, indent=1)
+    elif os.path.exists(path):
+        os.remove(path)
+    return rec
 
 
 def log_path(folder, answers_dir):
@@ -390,37 +446,61 @@ def main():
         cfg = engines[eid]
         print(f"  {eid:<20} {cfg.get('model', cfg.get('engine', '')):<22} " +
               ", ".join(f"{l}: {n}" for l, n in per.items()))
-    missing = []
+    today = datetime.date.today().isoformat()
+    skipped = {}  # engine id -> {"reason", "key_env", "at"}
     for eid, cfg in engines.items():
         if cfg["provider"] == "anthropic":
             try:
                 import anthropic  # noqa: F401
             except ImportError:
-                missing.append(f"{eid}: pip install anthropic")
+                skipped[eid] = {"reason": "anthropic package not installed (pip install anthropic)"}
             if not (os.environ.get(cfg.get("key_env", "ANTHROPIC_API_KEY")) or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
-                print(f"  note: {eid}: no {cfg.get('key_env')} set; fine if `ant auth login` has been run")
+                print(f"  note: {eid}: no {cfg.get('key_env')} set; fine if `ant auth login` has been run "
+                      "(if not, the engine is skipped at its first answer)")
         elif not os.environ.get(cfg["key_env"]):
-            missing.append(f"{eid}: set {cfg['key_env']}")
+            skipped[eid] = {"reason": f"{cfg['key_env']} is not set"}
         if not cfg.get("locations", True):
             print(f"  note: {eid} has no location control; its answers are saved under location '{NO_LOCATION}'")
-    if missing:
-        print("Missing before a real run:\n  " + "\n  ".join(missing))
+    for eid, v in skipped.items():
+        v.update(key_env=engines[eid].get("key_env", ""), at=today)
+    if skipped:
+        print("Skipped (the rest still run):\n  " + "\n  ".join(f"{e}: {v['reason']}" for e, v in skipped.items()))
     if args.dry_run:
         print("Dry run: nothing sent.")
         return 0
-    if missing:
-        sys.exit("Fix the missing items above, or leave those engines out with --engines.")
+    todo = [j for j in todo if j[0] not in skipped]
+    if not todo:
+        update_skipped(folder, skipped, set())
+        sys.exit("Nothing to collect: every engine with answers left to collect was skipped.")
 
-    today = datetime.date.today().isoformat()
-    done = {"ok": 0, "failed": 0}
+    done = {"ok": 0, "failed": 0, "skipped": 0}
+    collected = set()
+    skip_lock = threading.Lock()
 
     def run(job):
         eid, cfg, loc, pid, p, s = job
         key = f"{eid}/{loc['id']}/{pid}-s{s}"
+        if eid in skipped:
+            return key, "skipped"
         loc_arg = None if loc["id"] == NO_LOCATION else loc
         try:
             result = ask(eid, cfg, p["prompt"], loc_arg, settings)
         except Exception as e:  # one failure shouldn't stop the run
+            why = key_problem(e)
+            if why:
+                # The key is bad for every answer: skip this engine, and every engine sharing a rejected key.
+                with skip_lock:
+                    env = cfg.get("key_env", "")
+                    # A rejected or empty key fails every engine that uses it; a 403 may be one API or model only.
+                    shared = cfg["provider"] != "anthropic" and "403" not in why
+                    same_key = [x for x, c in engines.items() if shared and env and c.get("key_env") == env]
+                    for x in dict.fromkeys([eid] + same_key):
+                        if x not in skipped:
+                            skipped[x] = {"reason": why if x == eid else f"{why} (same key as {eid})",
+                                          "key_env": env, "at": today}
+                            print(f"  skipping {x}: {skipped[x]['reason']}")
+                log(logfile, {"key": key, "status": "skipped", "error": why, "at": today})
+                return key, "skipped"
             log(logfile, {"key": key, "status": "error", "error": str(e)[:1000], "at": today})
             return key, "error"
         status = classify(result)
@@ -429,6 +509,7 @@ def main():
         with open(raw_path, "w", encoding="utf-8") as f:
             json.dump(result.get("raw", {}), f, default=str)
         if status == "ok":
+            collected.add(eid)
             meta = {"engine": eid, "surface": "api", "provider": cfg["provider"],
                     "model": result.get("model", ""), "location": loc["id"], "sample": s, "prompt_id": pid,
                     "prompt": p["prompt"].replace("\n", " "), "collected_at": today}
@@ -440,13 +521,19 @@ def main():
     workers = args.concurrency or settings.get("concurrency", 4)
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         for i, (key, status) in enumerate(pool.map(run, todo), 1):
-            done["ok" if status == "ok" else "failed"] += 1
-            if status != "ok":
+            done[status if status in ("ok", "skipped") else "failed"] += 1
+            if status not in ("ok", "skipped"):
                 print(f"  {key}: {status}")
             if i % 25 == 0:
                 print(f"  {i}/{len(todo)} done")
     print(f"Saved {done['ok']} answers. {done['failed']} not saved (see {logfile}). "
           "Run again to retry them.")
+    rec = update_skipped(folder, {e: v for e, v in skipped.items() if e not in collected}, collected)
+    if rec:
+        print(f"Engines skipped, recorded in {os.path.join(folder, 'engines-skipped.json')} for the report:")
+        for e, v in rec.items():
+            print(f"  {e}: {v['reason']}")
+        print("Fix the key and run again to fill them in; answers already saved are kept.")
     print("Before scoring, open a few answers per engine and check the text is complete and Sources are listed.")
     return 0
 

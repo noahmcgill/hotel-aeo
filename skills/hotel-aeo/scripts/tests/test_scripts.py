@@ -148,7 +148,8 @@ assert collect.classify({"text": "x" * 300}) == "ok" and collect.classify({"text
 a = copy_audit()
 res = run(os.path.join(SCRIPTS, "collect.py"), a, "--dry-run")
 assert "15 answers planned, 5 already saved, 10 to collect." in res.stdout, res.stdout
-assert "Missing before a real run" in res.stdout and "Dry run: nothing sent." in res.stdout
+assert "Skipped (the rest still run)" in res.stdout and "HOTEL_AEO_TEST_NO_SUCH_KEY is not set" in res.stdout
+assert "Dry run: nothing sent." in res.stdout and not os.path.exists(os.path.join(a, "engines-skipped.json"))
 assert "gemini-api has no location control" in res.stdout
 res = run(os.path.join(SCRIPTS, "collect.py"), a, "--dry-run", "--samples", "5", "--locations", "nyc", "--engines", "chatgpt-api")
 assert "7 answers planned" in res.stdout, res.stdout
@@ -340,4 +341,65 @@ run(os.path.join(SCRIPTS, "score_answers.py"), a)
 s2 = json.load(open(os.path.join(a, "results.json")))["summary"]
 assert s2["answer_shown_by_engine_location"] == {"google-aioverview @ nyc": "1/2"}, s2.get("answer_shown_by_engine_location")
 print("serpapi engine checks passed")
+# ---------------- missing and rejected keys: skip the engine, record it, keep going ----------------
+assert collect.key_problem(collect.HTTPStatusError(401, "bad key")).startswith("key rejected")
+assert "403" in collect.key_problem(collect.HTTPStatusError(403, "no access"))
+assert "credit" in collect.key_problem(collect.HTTPStatusError(429, '{"error":{"code":"insufficient_quota"}}'))
+assert collect.key_problem(collect.HTTPStatusError(500, "oops")) is None and collect.key_problem(ValueError("x")) is None
+try:
+    collect.serpapi_account_error({"error": "Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key"})
+    raise AssertionError("expected KeyProblem")
+except collect.KeyProblem:
+    pass
+
+a = copy_audit()
+json.dump({"engines": {
+    "chatgpt-api": {"enabled": True, "provider": "openai", "model": "m", "key_env": "HOTEL_AEO_TEST_GOOD", "locations": True},
+    "gemini-api": {"enabled": True, "provider": "gemini", "model": "g", "key_env": "HOTEL_AEO_TEST_UNSET", "locations": False},
+    "google-aimode": {"enabled": True, "provider": "serpapi", "engine": "google_ai_mode", "key_env": "HOTEL_AEO_TEST_SERP", "locations": True},
+    "copilot-api": {"enabled": True, "provider": "serpapi", "engine": "bing_copilot", "key_env": "HOTEL_AEO_TEST_SERP", "locations": True},
+}}, open(os.path.join(a, "engines.json"), "w"))
+calls = {"serp": 0}
+
+
+def key_fake(method, url, headers=None, body=None, **kw):
+    if "serpapi" in url:
+        calls["serp"] += 1
+        raise collect.HTTPStatusError(401, '{"error":"Invalid API key."}')
+    return {"output": [{"type": "message", "content": [{"type": "output_text", "text": "The Marlow is lovely. " * 20,
+                                                          "annotations": [{"type": "url_citation", "url": "https://a.example/"}]}]}]}
+
+
+collect.http_json = key_fake
+os.environ.update(HOTEL_AEO_TEST_GOOD="k", HOTEL_AEO_TEST_SERP="bad")
+os.environ.pop("HOTEL_AEO_TEST_UNSET", None)
+sys.argv = ["collect.py", a, "--locations", "lon", "--concurrency", "1"]
+assert collect.main() == 0
+for k in ("HOTEL_AEO_TEST_GOOD", "HOTEL_AEO_TEST_SERP"):
+    del os.environ[k]
+sk = json.load(open(os.path.join(a, "engines-skipped.json")))
+assert set(sk) == {"gemini-api", "google-aimode", "copilot-api"}, sk
+assert sk["gemini-api"]["reason"] == "HOTEL_AEO_TEST_UNSET is not set"
+assert sk["google-aimode"]["reason"].startswith("key rejected") or sk["copilot-api"]["reason"].startswith("key rejected")
+assert any("same key as" in v["reason"] for v in sk.values()), sk
+assert calls["serp"] == 1, calls  # the rejected key is tried once, not once per answer
+assert os.path.exists(os.path.join(a, "answers", "chatgpt-api", "lon", "p001-s3.md"))
+run(os.path.join(SCRIPTS, "score_answers.py"), a)
+s3 = json.load(open(os.path.join(a, "results.json")))["summary"]
+assert set(s3["engines_skipped"]) == {"gemini-api", "google-aimode", "copilot-api"}
+
+# Google Hotels without a key: recorded as skipped, not as "no official option".
+os.environ.pop("SERPAPI_API_KEY", None)
+sys.argv = ["google_hotels.py", a, "--dates", "2027-03-12:2027-03-14"]
+assert gh.main() == 0
+assert json.load(open(os.path.join(a, "google-hotels.json")))["skipped"] == "SERPAPI_API_KEY is not set"
+# ...and with a rejected key it stops at the first call.
+gh.collect.http_json = lambda *a_, **k_: {"error": "Invalid API key. Your API key should be here: x"}
+os.environ["SERPAPI_API_KEY"] = "bad"
+assert gh.main() == 0
+del os.environ["SERPAPI_API_KEY"]
+assert "rejected" in json.load(open(os.path.join(a, "google-hotels.json")))["skipped"]
+run(os.path.join(SCRIPTS, "score_answers.py"), a)
+assert "rejected" in json.load(open(os.path.join(a, "results.json")))["summary"]["google_hotels_skipped"]
+print("key skip checks passed")
 print("all checks passed")
