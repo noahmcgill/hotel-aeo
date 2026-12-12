@@ -154,40 +154,97 @@ def ask_gemini(cfg, key, prompt, loc):
 
 
 def serpapi_text(block):
+    """Answer text from a SerpApi AI Mode, AI Overview or Bing Copilot block. Uses reconstructed_markdown when
+    present; otherwise renders text_blocks: headings, paragraphs, lists (nested), tables, expandable sections."""
     if not isinstance(block, dict):
         return ""
-    if block.get("reconstructed_markdown"):
+    if isinstance(block.get("reconstructed_markdown"), str) and block["reconstructed_markdown"].strip():
         return block["reconstructed_markdown"].strip()
     lines = []
-    for d in walk(block.get("text_blocks", [])):
-        for k in ("title", "snippet"):
-            if isinstance(d.get(k), str) and d[k].strip():
-                lines.append(("- " if d.get("type") == "list" or "list" in d else "") + d[k].strip())
-    return "\n".join(dict.fromkeys(lines)).strip()
+
+    def item_text(d):
+        title, snippet = (d.get("title") or "").strip(), (d.get("snippet") or "").strip()
+        return f"**{title}** {snippet}".strip() if title and snippet and title not in snippet else (title or snippet)
+
+    def render_list(items, depth):
+        for it in items or []:
+            if isinstance(it, dict):
+                t = item_text(it)
+                if t:
+                    lines.append("  " * depth + "- " + t)
+                render_list(it.get("list"), depth + 1)
+            elif isinstance(it, str) and it.strip():
+                lines.append("  " * depth + "- " + it.strip())
+
+    def render(blocks):
+        for b in blocks or []:
+            if not isinstance(b, dict):
+                continue
+            kind, t = b.get("type", ""), item_text(b)
+            if t:
+                lines.append(("## " if kind == "heading" else "") + t)
+            render_list(b.get("list"), 0)
+            for row in b.get("table") or []:
+                if isinstance(row, list):
+                    lines.append("| " + " | ".join(str(c) for c in row) + " |")
+            render(b.get("text_blocks"))  # expandable sections
+
+    render(block.get("text_blocks"))
+    return "\n".join(lines).strip()
+
+
+def serpapi_links(block):
+    """References first (the answer's sources), then links placed inside the text (snippet_links, list item links)."""
+    refs = [r.get("link") for r in (block.get("references") or []) if isinstance(r, dict) and r.get("link")]
+    inline = []
+    for d in walk(block.get("text_blocks") or []):
+        for sl in d.get("snippet_links") or []:
+            if isinstance(sl, dict) and str(sl.get("link", "")).startswith("http"):
+                inline.append(sl["link"])
+        if str(d.get("link", "")).startswith("http") and "reference_indexes" in d:
+            inline.append(d["link"])
+    return list(dict.fromkeys(refs)), list(dict.fromkeys(inline))
+
+
+GOOGLE_ENGINES = ("google_ai_mode", "google")
 
 
 def ask_serpapi(cfg, key, prompt, loc):
-    params = {"engine": cfg.get("engine", "google_ai_mode"), "q": prompt, "api_key": key}
+    """google_ai_mode (AI Mode tab), google (the AI Overview above normal results), bing_copilot (Copilot)."""
+    engine = cfg.get("engine", "google_ai_mode")
+    params = {"engine": engine, "q": prompt, "api_key": key}
     if loc:
         if loc.get("serpapi_location"):
             params["location"] = loc["serpapi_location"]
-        if loc.get("country"):
+        elif engine == "bing_copilot" and loc.get("lat") is not None and loc.get("lon") is not None:
+            params["lat"], params["lon"] = loc["lat"], loc["lon"]
+        if engine in GOOGLE_ENGINES and loc.get("country"):
             params["gl"] = loc["country"].lower()
-    if cfg.get("hl"):
-        params["hl"] = cfg["hl"]
+    if engine in GOOGLE_ENGINES:
+        # AI Overviews are shown mostly for English searches; keep hl explicit and the same across runs.
+        params["hl"] = cfg.get("hl", "en")
     base = cfg.get("endpoint", "https://serpapi.com/search.json")
     raw = http_json("GET", base + "?" + urllib.parse.urlencode(params), {})
-    block = raw if params["engine"] == "google_ai_mode" else raw.get("ai_overview")
-    if params["engine"] != "google_ai_mode":
+    if engine == "google":
+        block = raw.get("ai_overview")
         if not block:
-            return {"status": "no_answer", "text": "", "sources": [], "model": "google", "raw": {"no_ai_overview": True}}
+            # Google showed no AI Overview for this query: a result in itself, logged as no_answer.
+            return {"status": "no_answer", "text": "", "sources": [], "model": "google-ai-overview",
+                    "raw": {"no_ai_overview": True, "search_parameters": raw.get("search_parameters")}}
         if block.get("page_token") and not block.get("text_blocks"):
+            # Google loads some overviews separately; the token expires about a minute after the search.
             more = http_json("GET", base + "?" + urllib.parse.urlencode(
                 {"engine": "google_ai_overview", "page_token": block["page_token"], "api_key": key}), {})
-            block = more.get("ai_overview", more)
-    refs = [r.get("link") for r in (block.get("references") or []) if isinstance(r, dict) and r.get("link")]
-    return {"text": serpapi_text(block), "cited": refs, "sources": refs, "model": params["engine"],
-            "raw": {k: v for k, v in raw.items() if k not in ("search_metadata",)}}
+            block = more.get("ai_overview") or more
+            raw = {"search": raw, "ai_overview_request": more}
+    else:
+        block = raw
+    if isinstance(block, dict) and block.get("error") and not block.get("text_blocks"):
+        return {"status": "error", "error": str(block["error"]), "text": "", "sources": [], "model": engine, "raw": raw}
+    refs, inline = serpapi_links(block)
+    return {"text": serpapi_text(block), "cited": inline or refs, "sources": list(dict.fromkeys(refs + inline)),
+            "model": {"google": "google-ai-overview"}.get(engine, engine),
+            "raw": {k: v for k, v in raw.items() if k != "search_metadata"} if isinstance(raw, dict) else raw}
 
 
 def ask(engine_id, cfg, prompt, loc, settings):
@@ -232,14 +289,20 @@ def write_answer(path, meta, result):
     os.replace(tmp, path)
 
 
-def log(folder, entry):
-    with _log_lock, open(os.path.join(folder, "collect-log.jsonl"), "a", encoding="utf-8") as f:
+def log_path(folder, answers_dir):
+    """collect-log.jsonl for FOLDER/answers, collect-log-<answers folder>.jsonl for any other answers folder."""
+    if os.path.normpath(answers_dir) == os.path.normpath(os.path.join(folder, "answers")):
+        return os.path.join(folder, "collect-log.jsonl")
+    return os.path.join(folder, f"collect-log-{os.path.basename(os.path.normpath(answers_dir))}.jsonl")
+
+
+def log(path, entry):
+    with _log_lock, open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
 
 
-def logged_no_answer(folder):
+def logged_no_answer(path):
     """Keys previously logged as 'no_answer' (e.g. Google showed no AI Overview): don't pay for them again."""
-    path = os.path.join(folder, "collect-log.jsonl")
     done = set()
     if os.path.exists(path):
         for line in open(path, encoding="utf-8"):
@@ -309,7 +372,8 @@ def main():
         sys.exit("brand.json has no locations; add at least one (see references/inputs.md)")
 
     jobs = build_jobs(engines, locations, prompts, args)
-    skip_logged = logged_no_answer(folder)
+    logfile = log_path(folder, answers_dir)
+    skip_logged = logged_no_answer(logfile)
 
     def path_for(eid, loc, pid, s):
         return os.path.join(answers_dir, eid, loc["id"], f"{pid}-s{s}.md")
@@ -357,7 +421,7 @@ def main():
         try:
             result = ask(eid, cfg, p["prompt"], loc_arg, settings)
         except Exception as e:  # one failure shouldn't stop the run
-            log(folder, {"key": key, "status": "error", "error": str(e)[:1000], "at": today})
+            log(logfile, {"key": key, "status": "error", "error": str(e)[:1000], "at": today})
             return key, "error"
         status = classify(result)
         raw_path = os.path.join(raw_dir, eid, loc["id"], f"{pid}-s{s}.json")
@@ -369,7 +433,8 @@ def main():
                     "model": result.get("model", ""), "location": loc["id"], "sample": s, "prompt_id": pid,
                     "prompt": p["prompt"].replace("\n", " "), "collected_at": today}
             write_answer(path_for(eid, loc, pid, s), meta, result)
-        log(folder, {"key": key, "status": status, "at": today, "sources": len(result.get("sources", []))})
+        log(logfile, {"key": key, "status": status, "at": today, "sources": len(result.get("sources", [])),
+                      **({"error": result["error"][:500]} if result.get("error") else {})})
         return key, status
 
     workers = args.concurrency or settings.get("concurrency", 4)
@@ -380,7 +445,7 @@ def main():
                 print(f"  {key}: {status}")
             if i % 25 == 0:
                 print(f"  {i}/{len(todo)} done")
-    print(f"Saved {done['ok']} answers. {done['failed']} not saved (see {folder}/collect-log.jsonl). "
+    print(f"Saved {done['ok']} answers. {done['failed']} not saved (see {logfile}). "
           "Run again to retry them.")
     print("Before scoring, open a few answers per engine and check the text is complete and Sources are listed.")
     return 0

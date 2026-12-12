@@ -10,7 +10,7 @@ Forked from [OpenAEO](https://github.com/wespreadjam/openaeo) by Jam (MIT). The 
 |---|---|
 | Intake | Property facts, comp set, OTAs and booking sites, the guest locations to ask from (feeder markets, in destination, international), the booking engine. A fact sheet the hotel confirms, used as the truth for every accuracy check. |
 | Prompts | 60 to 120 discovery questions that never name the hotel (these drive every visibility score), in cohorts: destination, neighbourhood, occasion, traveller type, constraint, price, landmark, itinerary, "hotels like", agentic booking requests, in category words and traveller words. Plus 10 branded questions that do name it, kept separate and used only to check accuracy and booking links. |
-| Collect | Automatic collection from Claude, ChatGPT, Perplexity and Gemini APIs and Google AI Mode / AI Overviews (via SerpApi), for every guest location, with repeated samples on high-priority prompts. Paste packs for the consumer apps (ChatGPT, Claude, Gemini, Perplexity, AI Mode, Copilot) to calibrate API numbers against what guests see. |
+| Collect | Automatic collection from Claude, ChatGPT, Perplexity and Gemini APIs, and from Google AI Mode, Google AI Overviews and Copilot via SerpApi, for every guest location, with repeated samples on high-priority prompts. Paste packs for the consumer apps (ChatGPT, Claude, Gemini, Perplexity, AI Mode, Copilot) to calibrate API numbers against what guests see. |
 | Label | Claude labels each answer: the properties it recommends in order, the link it gives each, and every factual claim about the hotel. A hand-checked sample gives the agreement rate. |
 | Score | Recommended rate, first place, share of voice against the comp set, **direct-link vs OTA-only rate**, consistency across samples, vacancy, and every split by engine, location, cohort, words and surface. |
 | Accuracy | Every claim AI makes about the hotel checked against the fact sheet, traced to its source (Google Business Profile, OTA listings, old pages, press). |
@@ -35,8 +35,9 @@ Then ask: "run a hotel AEO audit for <hotel website>". Other agents: point them 
 ### Requirements
 
 - Python 3. `site_check.py`, `score_answers.py`, `paste_pack.py` and `google_hotels.py` use only the standard library.
-- `pip install anthropic` for the Claude engine and the labeller (credentials from `ant auth login` or `ANTHROPIC_API_KEY`).
-- API keys for the other engines you enable, as environment variables named in `engines.json`: `OPENAI_API_KEY`, `PERPLEXITY_API_KEY`, `GEMINI_API_KEY`, `SERPAPI_API_KEY`. Keys never go in the audit folder.
+- `pip install anthropic` for the Claude engine and the labeller. Credentials: run `ant auth login` once (a browser sign-in to a Claude Console account, no key to copy), or set `ANTHROPIC_API_KEY`. The Console account is separate from a claude.ai subscription; API use is billed to it.
+- API keys for the other engines you enable, as environment variables named in `engines.json`: `OPENAI_API_KEY`, `PERPLEXITY_API_KEY`, `GEMINI_API_KEY`, and `SERPAPI_API_KEY` (one key covers Google AI Mode, AI Overviews, Copilot and the Google Hotels check). Keys never go in the audit folder.
+- Meta AI and Grok have no suitable API; collect them by hand from the paste pack if the hotel's guests use them.
 - Collection and labelling cost money. `collect.py --dry-run` and `label_answers.py --dry-run` count the calls first.
 
 Provider APIs and model names change often. Check the models in `engines.json` before each audit, smoke-test with `collect.py AUDIT --limit 2`, and open the saved answers before a full run.

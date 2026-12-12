@@ -279,4 +279,65 @@ assert any("appears on 2 of 3 date pairs" in p for p in g["problems"]), g["probl
 assert any("1 of 1 comp-set hotels" in p for p in g["problems"]), g["problems"]
 assert json.load(open(os.path.join(a, "google-hotels-tokens.json"))) == {"The Marlow": "TOK_M", "Foundry House": "TOK_F"}
 print("google_hotels checks passed")
+# ---------------- SerpApi engines: AI Mode, AI Overview, Copilot ----------------
+serp_calls = []
+
+
+def serp_fake(method, url, headers=None, body=None, **kw):
+    q = dict(collect.urllib.parse.parse_qsl(collect.urllib.parse.urlparse(url).query))
+    serp_calls.append(q)
+    eng = q["engine"]
+    if eng == "google" and q["q"] == "needs token":
+        return {"ai_overview": {"page_token": "TOK", "serpapi_link": "x"}}
+    if eng == "google_ai_overview":
+        assert q["page_token"] == "TOK"
+        return {"ai_overview": {"text_blocks": [{"type": "paragraph", "snippet": "Loaded later."}],
+                                "references": [{"link": "https://late.example"}]}}
+    if eng == "google" and q["q"] == "broken":
+        return {"ai_overview": {"error": "Can't generate an AI overview right now. Try again later."}}
+    if eng == "google":
+        return {"ai_overview": {"text_blocks": [
+            {"type": "heading", "snippet": "Dog-friendly hotels in Hudson"},
+            {"type": "paragraph", "snippet": "A few options:", "snippet_links": [{"text": "The Marlow", "link": "https://themarlow.example/pets"}]},
+            {"type": "list", "list": [
+                {"title": "The Marlow:", "snippet": "dogs stay for $40.", "reference_indexes": [0],
+                 "list": [{"snippet": "Two dogs per room."}]},
+                {"title": "Foundry House:", "snippet": "dogs welcome.", "reference_indexes": [1]}]},
+            {"type": "table", "table": [["Hotel", "Pet fee"], ["The Marlow", "$40"]]},
+            {"type": "expandable", "text_blocks": [{"type": "paragraph", "snippet": "Parking is limited downtown."}]}],
+            "references": [{"index": 0, "link": "https://www.tripadvisor.com/x"}, {"index": 1, "link": "https://foundryhouse.example/"}]}}
+    if eng == "bing_copilot":
+        return {"text_blocks": [{"type": "paragraph", "snippet": "Try The Marlow in Hudson.", "reference_indexes": [0]}],
+                "references": [{"index": 0, "title": "t", "link": "https://www.booking.com/hotel/us/the-marlow.html", "source": "booking.com"}]}
+    raise AssertionError(url)
+
+
+collect.http_json = serp_fake
+r = collect.ask_serpapi({"engine": "google"}, "k", "dog friendly hotel hudson", loc)
+assert "## Dog-friendly hotels in Hudson" in r["text"] and "- **The Marlow:** dogs stay for $40." in r["text"], r["text"]
+assert "  - Two dogs per room." in r["text"] and "| The Marlow | $40 |" in r["text"] and "Parking is limited" in r["text"]
+assert r["sources"] == ["https://www.tripadvisor.com/x", "https://foundryhouse.example/", "https://themarlow.example/pets"], r["sources"]
+assert serp_calls[-1]["hl"] == "en" and serp_calls[-1]["gl"] == "us" and serp_calls[-1]["location"].startswith("New York")
+r = collect.ask_serpapi({"engine": "google"}, "k", "needs token", loc)
+assert r["text"] == "Loaded later." and r["sources"] == ["https://late.example"] and serp_calls[-1]["engine"] == "google_ai_overview"
+r = collect.ask_serpapi({"engine": "google"}, "k", "broken", loc)
+assert r["status"] == "error" and collect.classify(r) == "error"
+r = collect.ask_serpapi({"engine": "bing_copilot"}, "k", "q", loc)
+assert r["text"] == "Try The Marlow in Hudson." and r["sources"] == ["https://www.booking.com/hotel/us/the-marlow.html"]
+assert serp_calls[-1]["location"].startswith("New York") and "gl" not in serp_calls[-1] and "hl" not in serp_calls[-1]
+r = collect.ask_serpapi({"engine": "bing_copilot"}, "k", "q", dict(loc, serpapi_location=""))
+assert serp_calls[-1]["lat"] == "40.7" and serp_calls[-1]["lon"] == "-74.0" and "location" not in serp_calls[-1]
+assert r["model"] == "bing_copilot"
+
+# AI Overview presence, from the collect log, shows up in the scores.
+a = copy_audit()
+with open(collect.log_path(a, os.path.join(a, "answers")), "w") as f:
+    for k, st in [("google-aioverview/nyc/p001-s1", "no_answer"), ("google-aioverview/nyc/p002-s1", "ok"),
+                  ("google-aioverview/nyc/b01-s1", "no_answer"), ("google-aimode/nyc/p001-s1", "ok")]:
+        f.write(json.dumps({"key": k, "status": st}) + "\n")
+assert collect.log_path(a, os.path.join(a, "answers-2027")) .endswith("collect-log-answers-2027.jsonl")
+run(os.path.join(SCRIPTS, "score_answers.py"), a)
+s2 = json.load(open(os.path.join(a, "results.json")))["summary"]
+assert s2["answer_shown_by_engine_location"] == {"google-aioverview @ nyc": "1/2"}, s2.get("answer_shown_by_engine_location")
+print("serpapi engine checks passed")
 print("all checks passed")

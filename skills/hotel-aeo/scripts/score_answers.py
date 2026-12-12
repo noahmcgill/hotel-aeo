@@ -280,6 +280,25 @@ def main():
     summary["link_channels_all_answers"] = dict(ch.most_common())
     summary["link_channels_by_engine"] = {e: dict(sum((collections.Counter(r["url_channels"]) for r in rs), collections.Counter()))
                                           for e, rs in sorted(_group(disc, ("engine",)).items())}
+    # How often each engine gave no answer at all (for google-aioverview: Google showed no AI Overview).
+    import collect  # noqa: E402  (log_path only; sends nothing)
+    lp = collect.log_path(folder, answers_dir)
+    if os.path.exists(lp):
+        last = {}
+        for line in open(lp, encoding="utf-8"):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            last[e["key"]] = e["status"]
+        shown = collections.defaultdict(lambda: {"answered": 0, "no_answer": 0})
+        for k, st in last.items():
+            parts = k.split("/")
+            pid = parts[-1].split("-s")[0]
+            if st in ("ok", "no_answer") and not pid.startswith("b"):
+                shown[f"{parts[0]} @ {parts[1]}" if len(parts) > 2 else parts[0]]["answered" if st == "ok" else "no_answer"] += 1
+        summary["answer_shown_by_engine_location"] = {
+            k: f"{v['answered']}/{v['answered'] + v['no_answer']}" for k, v in sorted(shown.items()) if v["no_answer"]}
     branded = [r for r in rows if r["cohort"] == "branded"]
     summary["branded_answers"] = len(branded)
     summary["brand_claims_count"] = sum(len(r.get("brand_claims", [])) for r in rows)
@@ -307,6 +326,9 @@ def main():
                   "aliases):", ", ".join(f"{b} ({c})" for b, c in unmatched.most_common(10)))
     else:
         print("\nNo labels yet: run label_answers.py for recommendation, direct-link and consistency numbers.")
+    if summary.get("answer_shown_by_engine_location"):
+        print("Answer shown (e.g. Google showed an AI Overview):",
+              ", ".join(f"{k} {v}" for k, v in summary["answer_shown_by_engine_location"].items()))
     print("Top cited:", ", ".join(f"{d} [{c}] {n}" for d, n, c in summary["top_cited_domains"][:10]))
     print(f"\nSaved {out_path}.")
 
